@@ -1,0 +1,27 @@
+# Maven build output & release artifacts
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+*.log
+
+# JVM crash / diagnostic logs
+hs_err_pid*.log
+replay_pid*.log
+*.class
+
+# IntelliJ IDEA & editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+
+# macOS & OS metadata
+.DS_Store
+Thumbs.db

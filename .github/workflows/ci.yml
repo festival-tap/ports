@@ -1,0 +1,94 @@
+# ==============================================================================
+# SPEC (Source of Truth):
+# - Workflow: Ports Contract CI & GitHub Packages Publisher (`festival-tap/ports`).
+# - Repository & Module: Standalone single-module Maven repository at
+#   `https://github.com/festival-tap/ports` building `com.festivaltap:ports`
+#   (JPMS module `com.festivaltap.core.ports`) with zero compile/runtime
+#   dependencies and test-scoped JUnit 5 + AssertJ.
+# - Triggers: Runs on every `push` or `pull_request` targeting `main`.
+# - Runtime & Build: Runs on `ubuntu-latest` with Eclipse Temurin JDK 24 and
+#   Maven dependency caching (`actions/setup-java@v5`), plus HTTP wagon retry
+#   settings via `MAVEN_OPTS`.
+# - Credentials & Distribution: Generates `${MAVEN_SETTINGS}` (`/tmp/settings.xml`)
+#   with `<server>` entries for `github-festival-tap` (using `${GITHUB_ACTOR}`
+#   and `${PACKAGES_TOKEN}` from `secrets.GH_PACKAGES_TOKEN` or
+#   `secrets.GITHUB_TOKEN`) and `github-sugarcoat-labs` (for any shared
+#   test/package resolution if needed).
+# - Pull Requests: Runs `mvn -B -s "${MAVEN_SETTINGS}" clean verify` to compile
+#   the JPMS module, enforce boundary/Java 24 rules, and run unit tests
+#   without publishing to GitHub Packages.
+# - Pushes to `main`:
+#     1. Verifies and builds the `ports` contract (`mvn -B -s "${MAVEN_SETTINGS}" clean verify`).
+#     2. Deploys `ports-<version>.jar` (`com.festivaltap:ports`) via
+#        `mvn -B -s "${MAVEN_SETTINGS}" deploy -DskipTests` to GitHub Packages
+#        (`https://maven.pkg.github.com/festival-tap/ports`) so downstream
+#        modules and adapters (`core`, `persistence`, REST/web adapters) can
+#        resolve the updated boundary contract.
+# - Permissions: Requires `contents: read` and `packages: write`, plus
+#   `Read and write permissions` under `festival-tap` org Settings -> Actions ->
+#   General -> Workflow permissions when using `GITHUB_TOKEN`.
+# ==============================================================================
+
+name: Ports Contract CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  MAVEN_SETTINGS: /tmp/settings.xml
+  MAVEN_OPTS: "-Dmaven.wagon.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.requestSentEnabled=true"
+
+jobs:
+  build-and-test:
+    name: Verify & Publish Ports (JDK 24)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 24
+        uses: actions/setup-java@v5
+        with:
+          java-version: '24'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Configure Maven settings for GitHub Packages
+        run: |
+          cat << EOF > "${MAVEN_SETTINGS}"
+          <settings>
+            <servers>
+              <server>
+                <id>github-festival-tap</id>
+                <username>${GITHUB_ACTOR}</username>
+                <password>${PACKAGES_TOKEN}</password>
+              </server>
+              <server>
+                <id>github-sugarcoat-labs</id>
+                <username>${GITHUB_ACTOR}</username>
+                <password>${PACKAGES_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+
+      # 1. Verify ports compilation, boundary rules, and tests on PRs and pushes to main
+      - name: Verify ports contract
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        run: mvn -B -s "${MAVEN_SETTINGS}" clean verify
+
+      # 2. Publish ports JAR to GitHub Packages on push to main
+      - name: Publish ports to GitHub Packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: mvn -B -s "${MAVEN_SETTINGS}" deploy -DskipTests

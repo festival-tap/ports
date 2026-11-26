@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+    SPEC (Source of Truth):
+    - Module: com.festivaltap:ports (0.1.0-SNAPSHOT), a pure-JDK 24 JPMS contract library (com.festivaltap.core.ports).
+    - Boundaries: Zero compile/runtime dependencies; only JUnit 5 and AssertJ are allowed in test scope.
+    - Distribution & Publishing: Built as a JAR (ports-<version>.jar) with Automatic-Module-Name com.festivaltap.core.ports; installed locally via `mvn clean install` (~/.m2/repository) or published as release/snapshot artifacts via `mvn -B -DskipTests deploy` to GitHub Packages at https://maven.pkg.github.com/festival-tap/ports using server ID github-festival-tap.
+    -->
+
+    <!--
+    =======================================================================
+    TECHNICAL SPECIFICATION - HEXAGONAL PORTS & BOUNDARY CONTRACT MODULE
+    =======================================================================
+    Project Name : ports (Festival Tap Ports)
+    Type         : Standalone & Reusable JPMS Contract JAR Module
+    Description  : Defines the dependency-free inbound/outbound ports, passive
+                   boundary DTOs, command records, and transport-neutral
+                   exception contract for the Festival Tap Hexagonal
+                   Architecture. Enables adapter developers (REST, persistence,
+                   ingress, etc.) to compile against the boundary contract
+                   without visibility into internal core/domain classes.
+
+    Architecture & Compliance Requirements:
+    - Runtime Environment : Java 24+ (Strict minimum compiler compliance & JPMS)
+    - Framework Policy    : Heavy frameworks (Spring Boot, Micronaut, Quarkus),
+                            web/HTTP types, serialization frameworks, and cloud
+                            SDKs are strictly prohibited in this module.
+    - Dependency Policy   : ZERO compile/runtime dependencies. Only testing
+                            libraries (JUnit 5 & AssertJ) are permitted, and
+                            strictly restricted to <scope>test</scope> so the
+                            production JAR remains 100% pure JDK.
+    - Package Isolation   : Owns com.festival.tap.core.ports.* exclusively;
+                            never shares packages (no split packages) with
+                            festival-tap/core or adapter modules.
+    - Distribution Policy : Packaged as ports-<version>.jar with module metadata
+                            (com.festivaltap.core.ports). Installed locally to
+                            ~/.m2/repository via `mvn clean install`, and
+                            distributed as release or snapshot artifacts to
+                            GitHub Packages (https://maven.pkg.github.com/festival-tap/ports)
+                            under server ID github-festival-tap via
+                            `mvn -B -DskipTests deploy` in CI.
+    =======================================================================
+    -->
+
+    <groupId>com.festivaltap</groupId>
+    <artifactId>ports</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>Festival Tap Ports</name>
+    <description>Standalone dependency-free JPMS contract module defining inbound/outbound ports, boundary DTOs, commands, and exception contracts for Festival Tap.</description>
+
+    <properties>
+        <maven.compiler.release>24</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <junit.version>5.11.4</junit.version>
+        <assertj.version>3.27.3</assertj.version>
+        <github.packages.url>https://maven.pkg.github.com/festival-tap/ports</github.packages.url>
+    </properties>
+
+    <!-- Zero compile/runtime dependencies: only test-scoped JUnit 5 and AssertJ are allowed -->
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <distributionManagement>
+        <repository>
+            <id>github-festival-tap</id>
+            <name>GitHub Packages - festival-tap</name>
+            <url>${github.packages.url}</url>
+        </repository>
+        <snapshotRepository>
+            <id>github-festival-tap</id>
+            <name>GitHub Packages Snapshots - festival-tap</name>
+            <url>${github.packages.url}</url>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>${maven.compiler.release}</release>
+                    <encoding>${project.build.sourceEncoding}</encoding>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <Automatic-Module-Name>com.festivaltap.core.ports</Automatic-Module-Name>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce-boundaries</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[24,)</version>
+                                </requireJavaVersion>
+                                <bannedDependencies>
+                                    <message>Keep festival-tap/ports free of frameworks, web/HTTP libraries, serialization, and cloud SDKs.</message>
+                                    <excludes>
+                                        <exclude>org.springframework:*</exclude>
+                                        <exclude>org.springframework.boot:*</exclude>
+                                        <exclude>io.micronaut:*</exclude>
+                                        <exclude>io.quarkus:*</exclude>
+                                        <exclude>com.fasterxml.jackson.*:*</exclude>
+                                        <exclude>jakarta.servlet:*</exclude>
+                                        <exclude>jakarta.ws.rs:*</exclude>
+                                        <exclude>software.amazon.awssdk:*</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
