@@ -3,8 +3,8 @@
 # - Workflow: Ports Contract CI & GitHub Packages Publisher (`festival-tap/ports`).
 # - Repository & Module: Standalone single-module Maven repository at
 #   `https://github.com/festival-tap/ports` building `com.festivaltap:ports`
-#   (JPMS module `com.festivaltap.core.ports`) with zero compile/runtime
-#   dependencies and test-scoped JUnit 5 + AssertJ.
+#   (version `1.0.0`, JPMS module `com.festivaltap.core.ports`) with zero
+#   compile/runtime dependencies and test-scoped JUnit 5 + AssertJ.
 # - Triggers: Runs on every `push` or `pull_request` targeting `main`.
 # - Runtime & Build: Runs on `ubuntu-latest` with Eclipse Temurin JDK 24 and
 #   Maven dependency caching (`actions/setup-java@v5`), plus HTTP wagon retry
@@ -15,7 +15,7 @@
 #   `secrets.GITHUB_TOKEN`) and `github-sugarcoat-labs` (for any shared
 #   test/package resolution if needed).
 # - Pull Requests: Runs `mvn -B -s "${MAVEN_SETTINGS}" clean verify` to compile
-#   the JPMS module, enforce boundary/Java 24 rules, and run unit tests
+#   the JPMS module, enforce boundary/release/Java 24 rules, and run unit tests
 #   without publishing to GitHub Packages.
 # - Pushes to `main`:
 #     1. Verifies and builds the `ports` contract (`mvn -B -s "${MAVEN_SETTINGS}" clean verify`).
