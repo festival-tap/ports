@@ -1,59 +1,23 @@
 package com.festival.tap.core.ports.in.command;
 
+import com.festival.tap.core.ports.dto.TapUsageReportDto;
 import com.festival.tap.core.ports.exception.InvalidTapCommandException;
 import com.festival.tap.core.ports.exception.TapNotFoundException;
 import com.festival.tap.core.ports.in.TapUsageReportFetchingUseCase;
 
 /**
- * <h1>Fetch Usage Report Command</h1>
+ * Immutable application-boundary command carrying the tap identifier for which to fetch
+ * a usage and spending report.
  *
- * <p>Immutable command that carries the tap identifier for which to fetch
- * the usage and spending report. It is created by an inbound adapter (e.g., a REST controller)
- * from a request path parameter and passed to the
- * {@link TapUsageReportFetchingUseCase}.</p>
+ * <p><strong>Contract Role ({@code ports} vs. {@code api-contract}):</strong>
+ * Inbound driving adapters translate external route/query parameters specified in
+ * {@code festival-tap/api-contract} (OpenAPI/Swagger) into this Java command before
+ * invoking {@link TapUsageReportFetchingUseCase}. Structural presence is validated at
+ * construction time, while tap existence is verified by the use case.</p>
  *
- * <h2>Hexagonal Role</h2>
- * <p><b>Command Object (Input Data)</b> – This record is part of the inbound port contract.
- * It lives in the core layer (inside the {@code command} subpackage) and carries the
- * necessary data to identify the target tap. It is structurally validated at construction
- * time, but business rules (e.g., existence of the tap) are handled by the use case.</p>
- *
- * <h2>Validation Rules</h2>
- * <ul>
- *   <li>{@code tapId} must be a non‑blank string.</li>
- * </ul>
- *
- * <p>The compact constructor throws {@link InvalidTapCommandException} if the condition
- * is violated, ensuring that the use case never receives a malformed identifier.
- * This exception is mapped to HTTP 400 Bad Request by the global exception handler.</p>
- *
- * <h2>Usage Example</h2>
- * <pre>{@code
- * // In a REST controller:
- * String tapId = request.getParameter("id");
- * FetchUsageReportCommand command = new FetchUsageReportCommand(tapId);
- * TapUsageReport report = reportUseCase.fetchReportFor(command);
- * }</pre>
- *
- * <h2>Business Risk if Misused</h2>
- * <ul>
- *   <li><b>P0 – Missing or invalid tapId</b> would cause the use case to fail
- *       immediately with a 400 error; without this validation, a blank ID might
- *       reach the registry and cause confusing downstream errors.</li>
- *   <li><b>P1 – Null tapId</b> would crash the use case; the command prevents that
- *       by validating early.</li>
- * </ul>
- *
- * <h2>HTTP Status Mapping</h2>
- * <ul>
- *   <li>Valid command → proceeds to use case</li>
- *   <li>Invalid tapId (null/blank) → {@link InvalidTapCommandException} → 400 Bad Request</li>
- *   <li>Tap not found in registry → {@link TapNotFoundException} → 404 Not Found</li>
- * </ul>
- *
- * @param tapId the unique identifier of the tap (non‑null, non‑blank)
- *
+ * @param tapId unique identifier of the target tap (non-null, non-blank)
  * @see TapUsageReportFetchingUseCase
+ * @see TapUsageReportDto
  * @see InvalidTapCommandException
  * @see TapNotFoundException
  */

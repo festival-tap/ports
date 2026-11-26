@@ -3,11 +3,19 @@ package com.festival.tap.core.ports.exception;
 import java.util.Objects;
 
 /**
- * Base exception for the festival tap boundary contract.
+ * Base runtime exception for the {@code festival-tap/ports} hexagonal boundary contract.
  *
- * <p>Carries a {@link PortErrorCategory} and an optional error code so external
- * adapters (such as REST) can map responses without depending on {@code core}
- * domain exception subclasses.</p>
+ * <p><strong>Contract Role ({@code ports} vs. {@code api-contract}):</strong>
+ * Carries a transport-neutral {@link PortErrorCategory} and a guaranteed non-blank
+ * {@code errorCode} so driving adapters (such as REST handlers implementing
+ * {@code festival-tap/api-contract}) can map failures to HTTP status codes and populate
+ * standardized error response schemas without importing {@code festival-tap/core}
+ * exception subtypes.</p>
+ *
+ * @see PortErrorCategory
+ * @see InvalidTapCommandException
+ * @see TapNotFoundException
+ * @see TapConflictException
  */
 public class FestivalException extends RuntimeException {
 
@@ -29,7 +37,7 @@ public class FestivalException extends RuntimeException {
     public FestivalException(String message, PortErrorCategory category, String errorCode, Throwable cause) {
         super(message, cause);
         this.category = Objects.requireNonNull(category, "category must not be null");
-        this.errorCode = errorCode;
+        this.errorCode = (errorCode == null || errorCode.isBlank()) ? category.name() : errorCode;
     }
 
     public PortErrorCategory category() {
