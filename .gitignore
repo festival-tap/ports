@@ -9,6 +9,9 @@ dependency-reduced-pom.xml
 buildNumber.properties
 *.log
 
+# AI context & code dump outputs
+.ai/dump/output/
+
 # JVM crash / diagnostic logs
 hs_err_pid*.log
 replay_pid*.log
